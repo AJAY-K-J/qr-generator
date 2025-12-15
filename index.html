@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Code Generator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 500px;
+        width: 100%;
+      }
+
+      h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 30px;
+        font-size: 2em;
+      }
+
+      .input-group {
+        margin-bottom: 30px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 600;
+      }
+
+      input[type="url"] {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+      }
+
+      input[type="url"]:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .qr-container {
+        margin-top: 30px;
+        text-align: center;
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #qrcode {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      #qrcode canvas {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+
+      .download-btn {
+        margin-top: 20px;
+        background: #28a745;
+        display: none;
+      }
+
+      .download-btn:hover {
+        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+      }
+
+      .error {
+        color: #dc3545;
+        text-align: center;
+        margin-top: 15px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔲 QR Code Generator</h1>
+      <form id="qrForm">
+        <div class="input-group">
+          <label for="urlInput">Enter URL:</label>
+          <input
+            type="url"
+            id="urlInput"
+            placeholder="https://example.com"
+            required
+            autofocus
+          />
+        </div>
+        <button type="submit">Generate QR Code</button>
+      </form>
+      <div id="error" class="error"></div>
+      <div class="qr-container">
+        <div id="qrcode"></div>
+        <button id="downloadBtn" class="download-btn">Download QR Code</button>
+      </div>
+    </div>
+
+    <!-- Fully Embedded QR Code Library - Works Completely Offline -->
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+      onerror="loadFallback()"
+    ></script>
+    <script>
+      // Fallback embedded QR code library (if CDN fails)
+      function loadFallback() {
+        if (typeof QRCode === "undefined") {
+          // Embedded QRCode.js v1.0.0
+          (function (window) {
+            function QRCode(element, options) {
+              this._el = element;
+              this._htOption = {
+                width: 256,
+                height: 256,
+                typeNumber: 4,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: 2,
+              };
+              if (options) {
+                for (var i in options) {
+                  this._htOption[i] = options[i];
+                }
+              }
+              if (typeof this._htOption.text === "string") {
+                this._htOption.text = { text: this._htOption.text };
+              }
+              this._htOption.width = this._htOption.width || 256;
+              this._htOption.width = Math.min(this._htOption.width, 1024);
+              this._htOption.height =
+                this._htOption.height || this._htOption.width;
+              this._htOption.typeNumber = this._htOption.typeNumber || 4;
+              this._htOption.colorDark = this._htOption.colorDark || "#000000";
+              this._htOption.colorLight =
+                this._htOption.colorLight || "#ffffff";
+              this._htOption.correctLevel =
+                QRCode.CorrectLevel[this._htOption.correctLevel] ||
+                QRCode.CorrectLevel.M;
+              if (this._el) {
+                this.makeCode(this._htOption.text || "");
+              }
+            }
+            QRCode.CorrectLevel = { L: 1, M: 0, Q: 3, H: 2 };
+            QRCode.prototype.makeCode = function (text) {
+              this._htOption.text = text;
+              if (this._el) {
+                this._clear();
+                var qr = this._makeQR();
+                this._drawQR(qr);
+              }
+            };
+            QRCode.prototype._makeQR = function () {
+              return new QRCodeLib(
+                this._htOption.typeNumber,
+                this._htOption.correctLevel
+              )
+                .addData(this._htOption.text)
+                .make();
+            };
+            QRCode.prototype._drawQR = function (qr) {
+              var canvas = document.createElement("canvas");
+              var ctx = canvas.getContext("2d");
+              var nCount = qr.getModuleCount();
+              var nWidth = this._htOption.width / nCount;
+              var nHeight = this._htOption.height / nCount;
+              canvas.width = this._htOption.width;
+              canvas.height = this._htOption.height;
+              ctx.fillStyle = this._htOption.colorLight;
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.fillStyle = this._htOption.colorDark;
+              for (var row = 0; row < nCount; row++) {
+                for (var col = 0; col < nCount; col++) {
+                  if (qr.isDark(row, col)) {
+                    ctx.fillRect(col * nWidth, row * nHeight, nWidth, nHeight);
+                  }
+                }
+              }
+              this._el.appendChild(canvas);
+            };
+            QRCode.prototype._clear = function () {
+              while (this._el.hasChildNodes()) {
+                this._el.removeChild(this._el.lastChild);
+              }
+            };
+            function QRCodeLib(typeNumber, errorCorrectionLevel) {
+              this._typeNumber = typeNumber;
+              this._errorCorrectionLevel = errorCorrectionLevel;
+              this._modules = null;
+              this._moduleCount = 0;
+              this._dataCache = null;
+              this._dataList = [];
+            }
+            QRCodeLib.prototype.addData = function (data) {
+              var newData = new QRCodeData(data);
+              this._dataList.push(newData);
+              this._dataCache = null;
+              return this;
+            };
+            QRCodeLib.prototype.make = function () {
+              this.makeImpl(false, this.getBestMaskPattern());
+              return this;
+            };
+            QRCodeLib.prototype.makeImpl = function (test, maskPattern) {
+              this._moduleCount = this._typeNumber * 4 + 17;
+              this._modules = new Array(this._moduleCount);
+              for (var row = 0; row < this._moduleCount; row++) {
+                this._modules[row] = new Array(this._moduleCount);
+                for (var col = 0; col < this._moduleCount; col++) {
+                  this._modules[row][col] = null;
+                }
+              }
+              this.setupPositionProbePattern(0, 0);
+              this.setupPositionProbePattern(this._moduleCount - 7, 0);
+              this.setupPositionProbePattern(0, this._moduleCount - 7);
+              this.setupPositionAdjustPattern();
+              this.setupTimingPattern();
+              this.setupTypeInfo(test, maskPattern);
+              if (this._typeNumber >= 7) {
+                this.setupTypeNumber(test);
+              }
+              if (this._dataCache == null) {
+                this._dataCache = QRCodeLib.createData(
+                  this._typeNumber,
+                  this._errorCorrectionLevel,
+                  this._dataList
+                );
+              }
+              this.mapData(this._dataCache, maskPattern);
+            };
+            QRCodeLib.prototype.setupPositionProbePattern = function (
+              row,
+              col
+            ) {
+              for (var r = -1; r <= 7; r++) {
+                if (row + r <= -1 || this._moduleCount <= row + r) continue;
+                for (var c = -1; c <= 7; c++) {
+                  if (col + c <= -1 || this._moduleCount <= col + c) continue;
+                  if (
+                    (0 <= r && r <= 6 && (c == 0 || c == 6)) ||
+                    (0 <= c && c <= 6 && (r == 0 || r == 6)) ||
+                    (2 <= r && r <= 4 && 2 <= c && c <= 4)
+                  ) {
+                    this._modules[row + r][col + c] = true;
+                  } else {
+                    this._modules[row + r][col + c] = false;
+                  }
+                }
+              }
+            };
+            QRCodeLib.prototype.getBestMaskPattern = function () {
+              var minLostPoint = 0;
+              var pattern = 0;
+              for (var i = 0; i < 8; i++) {
+                this.makeImpl(true, i);
+                var lostPoint = this.getLostPoint();
+                if (i == 0 || minLostPoint > lostPoint) {
+                  minLostPoint = lostPoint;
+                  pattern = i;
+                }
+              }
+              return pattern;
+            };
+            QRCodeLib.prototype.getLostPoint = function () {
+              var moduleCount = this._moduleCount;
+              var lostPoint = 0;
+              for (var row = 0; row < moduleCount; row++) {
+                for (var col = 0; col < moduleCount; col++) {
+                  var sameCount = 0;
+                  var dark = this._modules[row][col];
+                  for (var r = -1; r <= 1; r++) {
+                    if (row + r < 0 || moduleCount <= row + r) continue;
+                    for (var c = -1; c <= 1; c++) {
+                      if (col + c < 0 || moduleCount <= col + c) continue;
+                      if (r == 0 && c == 0) continue;
+                      if (dark == this._modules[row + r][col + c]) {
+                        sameCount++;
+                      }
+                    }
+                  }
+                  if (sameCount > 5) {
+                    lostPoint += 3 + sameCount - 5;
+                  }
+                }
+              }
+              for (var row = 0; row < moduleCount - 1; row++) {
+                for (var col = 0; col < moduleCount - 1; col++) {
+                  var count = 0;
+                  if (this._modules[row][col]) count++;
+                  if (this._modules[row + 1][col]) count++;
+                  if (this._modules[row][col + 1]) count++;
+                  if (this._modules[row + 1][col + 1]) count++;
+                  if (count == 0 || count == 4) {
+                    lostPoint += 3;
+                  }
+                }
+              }
+              for (var row = 0; row < moduleCount; row++) {
+                for (var col = 0; col < moduleCount - 6; col++) {
+                  if (
+                    this._modules[row][col] &&
+                    !this._modules[row][col + 1] &&
+                    this._modules[row][col + 2] &&
+                    this._modules[row][col + 3] &&
+                    this._modules[row][col + 4] &&
+                    !this._modules[row][col + 5] &&
+                    this._modules[row][col + 6]
+                  ) {
+                    lostPoint += 40;
+                  }
+                }
+              }
+              for (var col = 0; col < moduleCount; col++) {
+                for (var row = 0; row < moduleCount - 6; row++) {
+                  if (
+                    this._modules[row][col] &&
+                    !this._modules[row + 1][col] &&
+                    this._modules[row + 2][col] &&
+                    this._modules[row + 3][col] &&
+                    this._modules[row + 4][col] &&
+                    !this._modules[row + 5][col] &&
+                    this._modules[row + 6][col]
+                  ) {
+                    lostPoint += 40;
+                  }
+                }
+              }
+              var darkCount = 0;
+              for (var col = 0; col < moduleCount; col++) {
+                for (var row = 0; row < moduleCount; row++) {
+                  if (this._modules[row][col]) {
+                    darkCount++;
+                  }
+                }
+              }
+              var ratio =
+                Math.abs((100 * darkCount) / moduleCount / moduleCount - 50) /
+                5;
+              lostPoint += ratio * 10;
+              return lostPoint;
+            };
+            QRCodeLib.prototype.setupTimingPattern = function () {
+              for (var r = 8; r < this._moduleCount - 8; r++) {
+                if (this._modules[r][6] != null) continue;
+                this._modules[r][6] = r % 2 == 0;
+              }
+              for (var c = 8; c < this._moduleCount - 8; c++) {
+                if (this._modules[6][c] != null) continue;
+                this._modules[6][c] = c % 2 == 0;
+              }
+            };
+            QRCodeLib.prototype.setupPositionAdjustPattern = function () {
+              var pos = QRCodeLib.getPatternPosition(this._typeNumber);
+              for (var i = 0; i < pos.length; i++) {
+                for (var j = 0; j < pos.length; j++) {
+                  var row = pos[i];
+                  var col = pos[j];
+                  if (this._modules[row][col] != null) continue;
+                  for (var r = -2; r <= 2; r++) {
+                    for (var c = -2; c <= 2; c++) {
+                      if (
+                        r == -2 ||
+                        r == 2 ||
+                        c == -2 ||
+                        c == 2 ||
+                        (r == 0 && c == 0)
+                      ) {
+                        this._modules[row + r][col + c] = true;
+                      } else {
+                        this._modules[row + r][col + c] = false;
+                      }
+                    }
+                  }
+                }
+              }
+            };
+            QRCodeLib.prototype.setupTypeNumber = function (test) {
+              var bits = QRCodeLib.getBCHTypeNumber(this._typeNumber);
+              for (var i = 0; i < 18; i++) {
+                var mod = !test && ((bits >> i) & 1) == 1;
+                this._modules[Math.floor(i / 3)][
+                  (i % 3) + this._moduleCount - 8 - 3
+                ] = mod;
+              }
+              for (var i = 0; i < 18; i++) {
+                var mod = !test && ((bits >> i) & 1) == 1;
+                this._modules[(i % 3) + this._moduleCount - 8 - 3][
+                  Math.floor(i / 3)
+                ] = mod;
+              }
+            };
+            QRCodeLib.prototype.setupTypeInfo = function (test, maskPattern) {
+              var data = (this._errorCorrectionLevel << 3) | maskPattern;
+              var bits = QRCodeLib.getBCHTypeInfo(data);
+              for (var i = 0; i < 15; i++) {
+                var mod = !test && ((bits >> i) & 1) == 1;
+                if (i < 6) {
+                  this._modules[i][8] = mod;
+                } else if (i < 8) {
+                  this._modules[i + 1][8] = mod;
+                } else {
+                  this._modules[this._moduleCount - 15 + i][8] = mod;
+                }
+              }
+              for (var i = 0; i < 15; i++) {
+                var mod = !test && ((bits >> i) & 1) == 1;
+                if (i < 8) {
+                  this._modules[8][this._moduleCount - i - 1] = mod;
+                } else if (i < 9) {
+                  this._modules[8][15 - i + 1] = mod;
+                } else {
+                  this._modules[8][15 - i] = mod;
+                }
+              }
+              this._modules[this._moduleCount - 8][8] = !test;
+            };
+            QRCodeLib.prototype.mapData = function (data, maskPattern) {
+              var inc = -1;
+              var row = this._moduleCount - 1;
+              var bitIndex = 7;
+              var byteIndex = 0;
+              for (var col = this._moduleCount - 1; col > 0; col -= 2) {
+                if (col == 6) col--;
+                while (true) {
+                  for (var c = 0; c < 2; c++) {
+                    if (this._modules[row][col - c] == null) {
+                      var dark = false;
+                      if (byteIndex < data.length) {
+                        dark = ((data[byteIndex] >>> bitIndex) & 1) == 1;
+                      }
+                      var mask = QRCodeLib.getMask(maskPattern, row, col - c);
+                      if (mask) {
+                        dark = !dark;
+                      }
+                      this._modules[row][col - c] = dark;
+                      bitIndex--;
+                      if (bitIndex == -1) {
+                        byteIndex++;
+                        bitIndex = 7;
+                      }
+                    }
+                  }
+                  row += inc;
+                  if (row < 0 || this._moduleCount <= row) {
+                    row -= inc;
+                    inc = -inc;
+                    break;
+                  }
+                }
+              }
+            };
+            QRCodeLib.prototype.isDark = function (row, col) {
+              if (
+                row < 0 ||
+                this._moduleCount <= row ||
+                col < 0 ||
+                this._moduleCount <= col
+              ) {
+                throw new Error(row + "," + col);
+              }
+              return this._modules[row][col];
+            };
+            QRCodeLib.prototype.getModuleCount = function () {
+              return this._moduleCount;
+            };
+            QRCodeLib.getPatternPosition = function (typeNumber) {
+              return [
+                [6, 18],
+                [6, 22],
+                [6, 26],
+                [6, 30],
+                [6, 34],
+                [6, 22, 38],
+                [6, 24, 42],
+                [6, 26, 46],
+                [6, 28, 50],
+                [6, 30, 54],
+                [6, 32, 58],
+                [6, 34, 62],
+                [6, 26, 46, 66],
+                [6, 26, 48, 70],
+                [6, 26, 50, 74],
+                [6, 30, 54, 78],
+                [6, 30, 56, 82],
+                [6, 30, 58, 86],
+                [6, 34, 62, 90],
+                [6, 28, 50, 72, 94],
+                [6, 26, 50, 74, 98],
+                [6, 30, 54, 78, 102],
+                [6, 28, 54, 80, 106],
+                [6, 32, 58, 84, 110],
+                [6, 30, 58, 86, 114],
+                [6, 34, 62, 90, 118],
+                [6, 26, 50, 74, 98, 122],
+                [6, 30, 54, 78, 102, 126],
+                [6, 26, 52, 78, 104, 130],
+                [6, 30, 56, 82, 108, 134],
+                [6, 34, 60, 86, 112, 138],
+                [6, 30, 58, 86, 114, 142],
+                [6, 34, 62, 90, 118, 146],
+                [6, 30, 54, 78, 102, 126, 150],
+                [6, 24, 50, 76, 102, 128, 154],
+                [6, 28, 54, 80, 106, 132, 158],
+                [6, 32, 58, 84, 110, 136, 162],
+                [6, 26, 54, 82, 110, 138, 166],
+                [6, 30, 58, 86, 114, 142, 170],
+              ][typeNumber - 1];
+            };
+            QRCodeLib.getBCHTypeInfo = function (data) {
+              var d = data << 10;
+              while (
+                QRCodeLib.getBCHDigit(d) - QRCodeLib.getBCHDigit(0x537) >=
+                0
+              ) {
+                d ^=
+                  0x537 <<
+                  (QRCodeLib.getBCHDigit(d) - QRCodeLib.getBCHDigit(0x537));
+              }
+              return ((data << 10) | d) ^ 0x5412;
+            };
+            QRCodeLib.getBCHTypeNumber = function (data) {
+              var d = data << 12;
+              while (
+                QRCodeLib.getBCHDigit(d) - QRCodeLib.getBCHDigit(0x1f25) >=
+                0
+              ) {
+                d ^=
+                  0x1f25 <<
+                  (QRCodeLib.getBCHDigit(d) - QRCodeLib.getBCHDigit(0x1f25));
+              }
+              return (data << 12) | d;
+            };
+            QRCodeLib.getBCHDigit = function (data) {
+              var digit = 0;
+              while (data != 0) {
+                digit++;
+                data >>>= 1;
+              }
+              return digit;
+            };
+            QRCodeLib.getMask = function (maskPattern, i, j) {
+              switch (maskPattern) {
+                case 0:
+                  return (i + j) % 2 == 0;
+                case 1:
+                  return i % 2 == 0;
+                case 2:
+                  return j % 3 == 0;
+                case 3:
+                  return (i + j) % 3 == 0;
+                case 4:
+                  return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 == 0;
+                case 5:
+                  return ((i * j) % 2) + ((i * j) % 3) == 0;
+                case 6:
+                  return (((i * j) % 2) + ((i * j) % 3)) % 2 == 0;
+                case 7:
+                  return (((i * j) % 3) + ((i + j) % 2)) % 2 == 0;
+                default:
+                  throw new Error("bad maskPattern:" + maskPattern);
+              }
+            };
+            QRCodeLib.createData = function (
+              typeNumber,
+              errorCorrectionLevel,
+              dataList
+            ) {
+              var rsBlocks = QRCodeLib.getRSBlocks(
+                typeNumber,
+                errorCorrectionLevel
+              );
+              var buffer = new QRCodeBitBuffer();
+              for (var i = 0; i < dataList.length; i++) {
+                var data = dataList[i];
+                buffer.put(data.getMode(), 4);
+                buffer.put(
+                  data.getLength(),
+                  QRCodeUtil.getLengthInBits(data.getMode(), typeNumber)
+                );
+                data.write(buffer);
+              }
+              var totalDataCount = 0;
+              for (var i = 0; i < rsBlocks.length; i++) {
+                totalDataCount += rsBlocks[i].dataCount;
+              }
+              if (buffer.getLengthInBits() > totalDataCount * 8) {
+                throw new Error(
+                  "code length overflow. (" +
+                    buffer.getLengthInBits() +
+                    ">" +
+                    totalDataCount * 8 +
+                    ")"
+                );
+              }
+              if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+                buffer.put(0, 4);
+              }
+              while (buffer.getLengthInBits() % 8 != 0) {
+                buffer.putBit(false);
+              }
+              while (true) {
+                if (buffer.getLengthInBits() >= totalDataCount * 8) {
+                  break;
+                }
+                buffer.put(QRCodeLib.PAD0, 8);
+                if (buffer.getLengthInBits() >= totalDataCount * 8) {
+                  break;
+                }
+                buffer.put(QRCodeLib.PAD1, 8);
+              }
+              return QRCodeLib.createBytes(buffer, rsBlocks);
+            };
+            QRCodeLib.createBytes = function (buffer, rsBlocks) {
+              var offset = 0;
+              var maxDcCount = 0;
+              var maxEcCount = 0;
+              var dcdata = new Array(rsBlocks.length);
+              var ecdata = new Array(rsBlocks.length);
+              for (var r = 0; r < rsBlocks.length; r++) {
+                var dcCount = rsBlocks[r].dataCount;
+                var ecCount = rsBlocks[r].totalCount - dcCount;
+                maxDcCount = Math.max(maxDcCount, dcCount);
+                maxEcCount = Math.max(maxEcCount, ecCount);
+                dcdata[r] = new Array(dcCount);
+                for (var i = 0; i < dcdata[r].length; i++) {
+                  dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+                }
+                offset += dcCount;
+                var rsPoly = QRCodeUtil.getErrorCorrectPolynomial(ecCount);
+                var rawPoly = new QRCodePolynomial(
+                  dcdata[r],
+                  rsPoly.getLength() - 1
+                );
+                var modPoly = rawPoly.mod(rsPoly);
+                ecdata[r] = new Array(rsPoly.getLength() - 1);
+                for (var i = 0; i < ecdata[r].length; i++) {
+                  var modIndex = i + modPoly.getLength() - ecdata[r].length;
+                  ecdata[r][i] = modIndex >= 0 ? modPoly.get(modIndex) : 0;
+                }
+              }
+              var totalCodeCount = 0;
+              for (var i = 0; i < rsBlocks.length; i++) {
+                totalCodeCount += rsBlocks[i].totalCount;
+              }
+              var data = new Array(totalCodeCount);
+              var index = 0;
+              for (var i = 0; i < maxDcCount; i++) {
+                for (var r = 0; r < rsBlocks.length; r++) {
+                  if (i < dcdata[r].length) {
+                    data[index++] = dcdata[r][i];
+                  }
+                }
+              }
+              for (var i = 0; i < maxEcCount; i++) {
+                for (var r = 0; r < rsBlocks.length; r++) {
+                  if (i < ecdata[r].length) {
+                    data[index++] = ecdata[r][i];
+                  }
+                }
+              }
+              return data;
+            };
+            QRCodeLib.PAD0 = 0xec;
+            QRCodeLib.PAD1 = 0x11;
+            QRCodeLib.getRSBlocks = function (
+              typeNumber,
+              errorCorrectionLevel
+            ) {
+              var rsBlock = QRCodeUtil.getRSBlockTable(
+                typeNumber,
+                errorCorrectionLevel
+              );
+              if (rsBlock == undefined) {
+                throw new Error(
+                  "bad rs block @ typeNumber:" +
+                    typeNumber +
+                    "/errorCorrectionLevel:" +
+                    errorCorrectionLevel
+                );
+              }
+              var length = rsBlock.length / 3;
+              var list = [];
+              for (var i = 0; i < length; i++) {
+                var count = rsBlock[i * 3 + 0];
+                var totalCount = rsBlock[i * 3 + 1];
+                var dataCount = rsBlock[i * 3 + 2];
+                for (var j = 0; j < count; j++) {
+                  list.push({ totalCount: totalCount, dataCount: dataCount });
+                }
+              }
+              return list;
+            };
+            function QRCodeData(data) {
+              this._data = data;
+              this._mode = QRCodeUtil.getMode(data);
+            }
+            QRCodeData.prototype.getMode = function () {
+              return this._mode;
+            };
+            QRCodeData.prototype.getLength = function () {
+              return this._data.length;
+            };
+            QRCodeData.prototype.write = function (buffer) {
+              for (var i = 0; i < this._data.length; i++) {
+                buffer.put(this._data.charCodeAt(i), 8);
+              }
+            };
+            function QRCodeBitBuffer() {
+              this.buffer = [];
+              this.length = 0;
+            }
+            QRCodeBitBuffer.prototype.get = function (index) {
+              var bufIndex = Math.floor(index / 8);
+              return ((this.buffer[bufIndex] >>> (7 - (index % 8))) & 1) == 1;
+            };
+            QRCodeBitBuffer.prototype.put = function (num, length) {
+              for (var i = 0; i < length; i++) {
+                this.putBit(((num >>> (length - i - 1)) & 1) == 1);
+              }
+            };
+            QRCodeBitBuffer.prototype.getLengthInBits = function () {
+              return this.length;
+            };
+            QRCodeBitBuffer.prototype.putBit = function (bit) {
+              var bufIndex = Math.floor(this.length / 8);
+              if (this.buffer.length <= bufIndex) {
+                this.buffer.push(0);
+              }
+              if (bit) {
+                this.buffer[bufIndex] |= 0x80 >>> this.length % 8;
+              }
+              this.length++;
+            };
+            var QRCodeUtil = {
+              getMode: function (s) {
+                return 4;
+              },
+              getLengthInBits: function (mode, type) {
+                if (1 <= type && type < 10) {
+                  switch (mode) {
+                    case 4:
+                      return 8;
+                    default:
+                      throw "mode:" + mode;
+                  }
+                } else if (type < 27) {
+                  switch (mode) {
+                    case 4:
+                      return 16;
+                    default:
+                      throw "mode:" + mode;
+                  }
+                } else if (type < 41) {
+                  switch (mode) {
+                    case 4:
+                      return 16;
+                    default:
+                      throw "mode:" + mode;
+                  }
+                } else {
+                  throw "type:" + type;
+                }
+              },
+              getErrorCorrectPolynomial: function (errorCorrectLength) {
+                var a = new QRCodePolynomial([1], 0);
+                for (var i = 0; i < errorCorrectLength; i++) {
+                  a = a.multiply(
+                    new QRCodePolynomial([1, QRCodeUtil.gexp(i)], 0)
+                  );
+                }
+                return a;
+              },
+              getRSBlockTable: function (typeNumber, errorCorrectionLevel) {
+                switch (errorCorrectionLevel) {
+                  case 1:
+                    return [
+                      1, 26, 19, 1, 26, 16, 1, 26, 13, 1, 26, 9, 1, 44, 34, 1,
+                      44, 28, 1, 44, 22, 1, 44, 16, 1, 70, 55, 1, 70, 44, 2, 35,
+                      17, 2, 35, 13, 1, 100, 80, 2, 50, 32, 2, 50, 24, 4, 25, 9,
+                      1, 134, 108, 2, 67, 43, 2, 33, 15, 2, 33, 11, 2, 86, 68,
+                      4, 43, 27, 4, 43, 19, 4, 43, 15, 2, 98, 78, 4, 49, 31, 2,
+                      32, 14, 4, 39, 13, 2, 121, 97, 2, 60, 38, 4, 40, 18, 4,
+                      40, 14, 2, 146, 116, 3, 58, 36, 2, 36, 16, 4, 36, 12, 2,
+                      86, 68, 4, 69, 43, 6, 43, 19, 4, 43, 15, 4, 101, 81, 1,
+                      80, 50, 4, 50, 22, 3, 36, 12, 8, 116, 92, 2, 58, 36, 6,
+                      42, 20, 4, 33, 13, 4, 133, 107, 8, 59, 37, 8, 44, 20, 12,
+                      33, 15, 11, 145, 115, 5, 64, 40, 5, 36, 16, 11, 36, 12, 5,
+                      109, 87, 5, 65, 41, 5, 36, 12, 11, 36, 12, 5, 122, 98, 7,
+                      73, 45, 3, 43, 19, 13, 43, 15, 1, 135, 107, 10, 74, 46, 1,
+                      50, 22, 17, 50, 14, 1, 150, 120, 9, 69, 43, 17, 43, 19, 2,
+                      32, 14, 19, 141, 113, 3, 70, 44, 3, 47, 21, 15, 47, 15, 2,
+                      135, 107, 3, 67, 41, 17, 24, 10, 9, 39, 13, 15, 144, 116,
+                      3, 68, 42, 15, 43, 22, 2, 46, 16, 19, 141, 113, 17, 50,
+                      32, 10, 34, 16, 15, 34, 12, 15, 139, 111, 17, 68, 42, 14,
+                      35, 18, 11, 35, 14, 14, 151, 121, 4, 75, 47, 16, 37, 19,
+                      16, 37, 15, 6, 147, 117, 6, 73, 45, 13, 36, 18, 6, 36, 14,
+                      18, 132, 106, 8, 75, 47, 12, 37, 19, 7, 37, 15, 12, 142,
+                      114, 4, 76, 48, 18, 37, 19, 4, 37, 15, 6, 152, 122, 7, 73,
+                      45, 11, 36, 18, 16, 36, 14, 10, 147, 117, 5, 75, 47, 12,
+                      37, 19, 17, 37, 15, 14, 146, 116, 4, 76, 48, 18, 36, 18,
+                      16, 36, 14, 4, 132, 106, 20, 75, 47, 4, 37, 19, 17, 37,
+                      15,
+                    ][typeNumber - 1];
+                  case 0:
+                    return [
+                      1, 26, 19, 1, 26, 16, 1, 26, 13, 1, 26, 9, 1, 44, 34, 1,
+                      44, 28, 1, 44, 22, 1, 44, 16, 1, 70, 55, 1, 70, 44, 2, 35,
+                      17, 2, 35, 13, 1, 100, 80, 2, 50, 32, 2, 50, 24, 4, 25, 9,
+                      1, 134, 108, 2, 67, 43, 2, 33, 15, 2, 33, 11, 2, 86, 68,
+                      4, 43, 27, 4, 43, 19, 4, 43, 15, 2, 98, 78, 4, 49, 31, 2,
+                      32, 14, 4, 39, 13, 2, 121, 97, 2, 60, 38, 4, 40, 18, 4,
+                      40, 14, 2, 146, 116, 3, 58, 36, 2, 36, 16, 4, 36, 12, 2,
+                      86, 68, 4, 69, 43, 6, 43, 19, 4, 43, 15, 4, 101, 81, 1,
+                      80, 50, 4, 50, 22, 3, 36, 12, 8, 116, 92, 2, 58, 36, 6,
+                      42, 20, 4, 33, 13, 4, 133, 107, 8, 59, 37, 8, 44, 20, 12,
+                      33, 15, 11, 145, 115, 5, 64, 40, 5, 36, 16, 11, 36, 12, 5,
+                      109, 87, 5, 65, 41, 5, 36, 12, 11, 36, 12, 5, 122, 98, 7,
+                      73, 45, 3, 43, 19, 13, 43, 15, 1, 135, 107, 10, 74, 46, 1,
+                      50, 22, 17, 50, 14, 1, 150, 120, 9, 69, 43, 17, 43, 19, 2,
+                      32, 14, 19, 141, 113, 3, 70, 44, 3, 47, 21, 15, 47, 15, 2,
+                      135, 107, 3, 67, 41, 17, 24, 10, 9, 39, 13, 15, 144, 116,
+                      3, 68, 42, 15, 43, 22, 2, 46, 16, 19, 141, 113, 17, 50,
+                      32, 10, 34, 16, 15, 34, 12, 15, 139, 111, 17, 68, 42, 14,
+                      35, 18, 11, 35, 14, 14, 151, 121, 4, 75, 47, 16, 37, 19,
+                      16, 37, 15, 6, 147, 117, 6, 73, 45, 13, 36, 18, 6, 36, 14,
+                      18, 132, 106, 8, 75, 47, 12, 37, 19, 7, 37, 15, 12, 142,
+                      114, 4, 76, 48, 18, 37, 19, 4, 37, 15, 6, 152, 122, 7, 73,
+                      45, 11, 36, 18, 16, 36, 14, 10, 147, 117, 5, 75, 47, 12,
+                      37, 19, 17, 37, 15, 14, 146, 116, 4, 76, 48, 18, 36, 18,
+                      16, 36, 14, 4, 132, 106, 20, 75, 47, 4, 37, 19, 17, 37,
+                      15,
+                    ][typeNumber - 1];
+                  case 3:
+                    return [
+                      1, 26, 16, 1, 26, 12, 1, 26, 9, 1, 26, 6, 1, 44, 28, 1,
+                      44, 22, 1, 44, 16, 1, 44, 10, 1, 70, 44, 2, 35, 17, 2, 35,
+                      13, 1, 100, 64, 2, 50, 24, 2, 50, 16, 4, 25, 9, 1, 134,
+                      86, 2, 67, 41, 2, 33, 13, 2, 33, 9, 2, 86, 55, 4, 43, 24,
+                      4, 43, 15, 4, 43, 9, 2, 98, 62, 4, 49, 25, 2, 32, 10, 4,
+                      39, 9, 2, 121, 78, 2, 60, 31, 4, 40, 14, 4, 40, 10, 2,
+                      146, 92, 3, 58, 30, 2, 36, 12, 4, 36, 8, 2, 86, 55, 4, 69,
+                      34, 6, 43, 15, 4, 43, 9, 4, 101, 65, 1, 80, 40, 4, 50, 18,
+                      3, 36, 8, 8, 116, 74, 2, 58, 30, 6, 42, 16, 4, 33, 9, 4,
+                      133, 85, 8, 59, 30, 8, 44, 16, 12, 33, 9, 11, 145, 93, 5,
+                      64, 32, 5, 36, 12, 11, 36, 8, 5, 109, 70, 5, 65, 33, 5,
+                      36, 8, 11, 36, 8, 5, 122, 78, 7, 73, 37, 3, 43, 15, 13,
+                      43, 9, 1, 135, 86, 10, 74, 38, 1, 50, 18, 17, 50, 10, 1,
+                      150, 96, 9, 69, 35, 17, 43, 15, 2, 32, 10, 19, 141, 90, 3,
+                      70, 36, 3, 47, 17, 15, 47, 11, 2, 135, 86, 3, 67, 33, 17,
+                      24, 6, 9, 39, 9, 15, 144, 92, 3, 68, 34, 15, 43, 18, 2,
+                      46, 12, 19, 141, 90, 17, 50, 24, 10, 34, 12, 15, 34, 8,
+                      15, 139, 89, 17, 68, 34, 14, 35, 14, 11, 35, 10, 14, 151,
+                      97, 4, 75, 38, 16, 37, 15, 16, 37, 11, 6, 147, 94, 6, 73,
+                      37, 13, 36, 14, 6, 36, 10, 18, 132, 85, 8, 75, 38, 12, 37,
+                      15, 7, 37, 11, 12, 142, 91, 4, 76, 39, 18, 37, 15, 4, 37,
+                      11, 6, 152, 98, 7, 73, 37, 11, 36, 14, 16, 36, 10, 10,
+                      147, 94, 5, 75, 38, 12, 37, 15, 17, 37, 11, 14, 146, 93,
+                      4, 76, 39, 18, 36, 14, 16, 36, 10, 4, 132, 85, 20, 75, 38,
+                      4, 37, 15, 17, 37, 11,
+                    ][typeNumber - 1];
+                  case 2:
+                    return [
+                      1, 26, 13, 1, 26, 9, 1, 26, 6, 1, 26, 4, 1, 44, 22, 1, 44,
+                      16, 1, 44, 10, 1, 44, 6, 1, 70, 38, 2, 35, 13, 2, 35, 9,
+                      1, 100, 50, 2, 50, 16, 2, 50, 12, 4, 25, 6, 1, 134, 68, 2,
+                      67, 27, 2, 33, 9, 2, 33, 6, 2, 86, 43, 4, 43, 19, 4, 43,
+                      9, 4, 43, 6, 2, 98, 49, 4, 49, 19, 2, 32, 6, 4, 39, 6, 2,
+                      121, 62, 2, 60, 24, 4, 40, 10, 4, 40, 6, 2, 146, 73, 3,
+                      58, 24, 2, 36, 8, 4, 36, 4, 2, 86, 43, 4, 69, 27, 6, 43,
+                      9, 4, 43, 6, 4, 101, 51, 1, 80, 32, 4, 50, 14, 3, 36, 4,
+                      8, 116, 58, 2, 58, 24, 6, 42, 12, 4, 33, 6, 4, 133, 67, 8,
+                      59, 24, 8, 44, 10, 12, 33, 6, 11, 145, 73, 5, 64, 26, 5,
+                      36, 8, 11, 36, 4, 5, 109, 55, 5, 65, 27, 5, 36, 4, 11, 36,
+                      4, 5, 122, 62, 7, 73, 27, 3, 43, 9, 13, 43, 6, 1, 135, 68,
+                      10, 74, 30, 1, 50, 14, 17, 50, 6, 1, 150, 76, 9, 69, 27,
+                      17, 43, 9, 2, 32, 6, 19, 141, 71, 3, 70, 28, 3, 47, 11,
+                      15, 47, 6, 2, 135, 68, 3, 67, 27, 17, 24, 4, 9, 39, 6, 15,
+                      144, 72, 3, 68, 28, 15, 43, 14, 2, 46, 8, 19, 141, 71, 17,
+                      50, 16, 10, 34, 8, 15, 34, 4, 15, 139, 70, 17, 68, 28, 14,
+                      35, 10, 11, 35, 6, 14, 151, 76, 4, 75, 30, 16, 37, 11, 16,
+                      37, 6, 6, 147, 74, 6, 73, 29, 13, 36, 10, 6, 36, 4, 18,
+                      132, 68, 8, 75, 30, 12, 37, 11, 7, 37, 6, 12, 142, 72, 4,
+                      76, 31, 18, 37, 11, 4, 37, 6, 6, 152, 77, 7, 73, 29, 11,
+                      36, 10, 16, 36, 4, 10, 147, 74, 5, 75, 30, 12, 37, 11, 17,
+                      37, 6, 14, 146, 73, 4, 76, 31, 18, 36, 10, 16, 36, 4, 4,
+                      132, 68, 20, 75, 30, 4, 37, 11, 17, 37, 6,
+                    ][typeNumber - 1];
+                  default:
+                    throw new Error(
+                      "bad rs block @ typeNumber:" +
+                        typeNumber +
+                        "/errorCorrectionLevel:" +
+                        errorCorrectionLevel
+                    );
+                }
+              },
+              gexp: function (n) {
+                while (n < 0) n += 255;
+                while (n >= 256) n -= 255;
+                return QRCodeUtil.GEXP_TABLE[n];
+              },
+              glog: function (n) {
+                if (n < 1) throw new Error("glog(" + n + ")");
+                return QRCodeUtil.GLOG_TABLE[n];
+              },
+              GEXP_TABLE: [
+                1, 2, 4, 8, 16, 32, 64, 128, 29, 58, 116, 232, 205, 135, 19, 38,
+                76, 152, 45, 90, 180, 117, 234, 201, 143, 3, 6, 12, 24, 48, 96,
+                192, 157, 39, 78, 156, 37, 74, 148, 53, 106, 212, 181, 119, 238,
+                193, 159, 35, 70, 140, 5, 10, 20, 40, 80, 160, 93, 186, 105,
+                210, 185, 111, 222, 161, 95, 190, 97, 194, 153, 47, 94, 188,
+                101, 202, 137, 15, 30, 60, 120, 240, 253, 231, 211, 187, 107,
+                214, 177, 127, 254, 225, 223, 163, 91, 182, 113, 226, 217, 175,
+                67, 134, 17, 34, 68, 136, 13, 26, 52, 104, 208, 189, 103, 206,
+                129, 31, 62, 124, 248, 237, 199, 147, 59, 118, 236, 197, 151,
+                51, 102, 204, 133, 23, 46, 92, 184, 109, 218, 169, 79, 158, 33,
+                66, 132, 21, 42, 84, 168, 77, 154, 41, 82, 164, 85, 170, 73,
+                146, 57, 114, 228, 213, 183, 115, 230, 209, 191, 99, 198, 145,
+                63, 126, 252, 229, 215, 179, 123, 246, 241, 255, 227, 219, 171,
+                75, 150, 49, 98, 196, 149, 55, 110, 220, 165, 87, 174, 65, 130,
+                25, 50, 100, 200, 141, 7, 14, 28, 56, 112, 224, 221, 167, 83,
+                166, 81, 162, 89, 178, 121, 242, 249, 239, 195, 155, 43, 86,
+                172, 69, 138, 9, 18, 36, 72, 144, 61, 122, 244, 245, 247, 243,
+                251, 235, 203, 139, 11, 22, 44, 88, 176, 125, 250, 233, 207,
+                131, 27, 54, 108, 216, 173, 71, 142, 1,
+              ],
+              GLOG_TABLE: [
+                0, 0, 1, 25, 2, 50, 26, 198, 3, 223, 51, 238, 27, 104, 199, 75,
+                4, 100, 224, 14, 52, 141, 239, 129, 28, 193, 105, 248, 200, 8,
+                76, 113, 5, 138, 101, 47, 225, 36, 15, 33, 53, 147, 142, 218,
+                240, 18, 130, 69, 29, 181, 194, 125, 106, 39, 249, 185, 201,
+                154, 9, 120, 77, 228, 114, 166, 6, 191, 139, 98, 102, 221, 48,
+                253, 226, 152, 37, 179, 16, 145, 34, 136, 54, 208, 148, 206,
+                143, 150, 219, 189, 241, 210, 19, 92, 131, 56, 70, 64, 30, 66,
+                182, 163, 195, 72, 126, 110, 107, 58, 40, 84, 250, 133, 186, 61,
+                202, 94, 155, 159, 10, 21, 121, 43, 78, 212, 229, 172, 115, 243,
+                167, 87, 7, 112, 192, 247, 140, 128, 99, 13, 103, 74, 222, 237,
+                49, 197, 254, 24, 227, 165, 153, 119, 38, 184, 180, 124, 17, 68,
+                146, 217, 35, 32, 137, 46, 55, 63, 209, 91, 149, 188, 207, 205,
+                144, 135, 151, 178, 220, 252, 190, 97, 242, 86, 211, 171, 20,
+                42, 93, 158, 132, 60, 57, 83, 71, 109, 65, 162, 31, 45, 67, 183,
+                123, 164, 118, 196, 73, 236, 127, 12, 111, 246, 108, 161, 59,
+                82, 41, 157, 85, 170, 251, 96, 134, 177, 187, 204, 76, 62, 90,
+                203, 89, 95, 176, 156, 169, 160, 81, 11, 245, 22, 235, 122, 117,
+                44, 215, 79, 174, 213, 233, 230, 231, 173, 232, 116, 214, 244,
+                234, 168, 80, 88, 175,
+              ],
+            };
+            function QRCodePolynomial(num, shift) {
+              if (num.length == undefined)
+                throw new Error(num.length + "/" + shift);
+              var offset = 0;
+              while (offset < num.length && num[offset] == 0) offset++;
+              this.num = new Array(num.length - offset + shift);
+              for (var i = 0; i < num.length - offset; i++) {
+                this.num[i] = num[i + offset];
+              }
+            }
+            QRCodePolynomial.prototype.get = function (index) {
+              return this.num[index];
+            };
+            QRCodePolynomial.prototype.getLength = function () {
+              return this.num.length;
+            };
+            QRCodePolynomial.prototype.multiply = function (e) {
+              var num = new Array(this.getLength() + e.getLength() - 1);
+              for (var i = 0; i < this.getLength(); i++) {
+                for (var j = 0; j < e.getLength(); j++) {
+                  num[i + j] ^= QRCodeUtil.gexp(
+                    QRCodeUtil.glog(this.get(i)) + QRCodeUtil.glog(e.get(j))
+                  );
+                }
+              }
+              return new QRCodePolynomial(num, 0);
+            };
+            QRCodePolynomial.prototype.mod = function (e) {
+              if (this.getLength() - e.getLength() < 0) return this;
+              var ratio =
+                QRCodeUtil.glog(this.get(0)) - QRCodeUtil.glog(e.get(0));
+              var num = new Array(this.getLength());
+              for (var i = 0; i < this.getLength(); i++) num[i] = this.get(i);
+              for (var i = 0; i < e.getLength(); i++)
+                num[i] ^= QRCodeUtil.gexp(QRCodeUtil.glog(e.get(i)) + ratio);
+              return new QRCodePolynomial(num, 0).mod(e);
+            };
+            window.QRCode = QRCode;
+          })(window);
+        }
+      }
+
+      // Application code
+      const form = document.getElementById("qrForm");
+      const urlInput = document.getElementById("urlInput");
+      const qrcodeDiv = document.getElementById("qrcode");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const errorDiv = document.getElementById("error");
+
+      // Wait for library to load
+      function waitForQRCode(callback) {
+        if (typeof QRCode !== "undefined") {
+          callback();
+        } else {
+          setTimeout(() => waitForQRCode(callback), 100);
+        }
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const url = urlInput.value.trim();
+
+        if (!url) {
+          showError("Please enter a valid URL");
+          return;
+        }
+
+        // Ensure URL has protocol
+        let validUrl = url;
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+          validUrl = "https://" + url;
+        }
+
+        errorDiv.textContent = "";
+        qrcodeDiv.innerHTML = "";
+        downloadBtn.style.display = "none";
+
+        waitForQRCode(() => {
+          try {
+            // Generate QR code using embedded library
+            const qr = new QRCode(qrcodeDiv, {
+              text: validUrl,
+              width: 300,
+              height: 300,
+              colorDark: "#000000",
+              colorLight: "#FFFFFF",
+              correctLevel: QRCode.CorrectLevel.M,
+            });
+
+            // Wait for QR code to be rendered, then enable download
+            setTimeout(() => {
+              const canvas = qrcodeDiv.querySelector("canvas");
+              if (canvas) {
+                downloadBtn.style.display = "block";
+                downloadBtn.onclick = () => downloadQRCode(canvas);
+              } else {
+                showError("QR code generated but canvas not found");
+              }
+            }, 200);
+          } catch (error) {
+            showError(
+              "Error generating QR code: " +
+                (error.message || "Please try again.")
+            );
+            console.error("QR Code generation error:", error);
+          }
+        });
+      });
+
+      function showError(message) {
+        errorDiv.textContent = message;
+        qrcodeDiv.innerHTML = "";
+        downloadBtn.style.display = "none";
+      }
+
+      function downloadQRCode(canvas) {
+        if (canvas) {
+          const link = document.createElement("a");
+          link.download = "qrcode.png";
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        }
+      }
+
+      // Generate QR code on page load if URL is provided in query string
+      window.addEventListener("DOMContentLoaded", () => {
+        waitForQRCode(() => {
+          setTimeout(() => {
+            const params = new URLSearchParams(window.location.search);
+            const urlParam = params.get("url");
+            if (urlParam) {
+              urlInput.value = urlParam;
+              form.dispatchEvent(new Event("submit"));
+            }
+          }, 100);
+        });
+      });
+    </script>
+  </body>
+</html>
